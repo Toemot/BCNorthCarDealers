@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BC North Car Dealers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><i class="bi bi-car-front-fill"></i> BC North Car Dealers</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link active" href="index.html">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/cars.html">Cars</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/customers.html">Customers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/dealers.html">Dealers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="pages/sales.html">Sales</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1 class="mb-4">Dashboard</h1>
+        
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white h-100" onclick="location.href='pages/cars.html'" style="cursor:pointer">
+                    <div class="card-body text-center">
+                        <i class="bi bi-car-front-fill display-4"></i>
+                        <h2 id="carCount" class="mt-2">-</h2>
+                        <p class="mb-0">Total Cars</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white h-100" onclick="location.href='pages/customers.html'" style="cursor:pointer">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people-fill display-4"></i>
+                        <h2 id="customerCount" class="mt-2">-</h2>
+                        <p class="mb-0">Customers</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white h-100" onclick="location.href='pages/dealers.html'" style="cursor:pointer">
+                    <div class="card-body text-center">
+                        <i class="bi bi-building display-4"></i>
+                        <h2 id="dealerCount" class="mt-2">-</h2>
+                        <p class="mb-0">Dealers</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-dark h-100" onclick="location.href='pages/sales.html'" style="cursor:pointer">
+                    <div class="card-body text-center">
+                        <i class="bi bi-cash-stack display-4"></i>
+                        <h2 id="saleCount" class="mt-2">-</h2>
+                        <p class="mb-0">Sales</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-clock-history"></i> Recent Sales</div>
+                    <div class="card-body">
+                        <div id="recentSales" class="list-group list-group-flush"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-car-front"></i> Available Inventory</div>
+                    <div class="card-body">
+                        <div id="availableInventory" class="list-group list-group-flush"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastBody"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const [cars, customers, dealers, salesRes] = await Promise.all([
+                    api.get('/api/cars'),
+                    api.get('/api/customers'),
+                    api.get('/api/dealers'),
+                    api.get('/api/sales')
+                ]);
+                
+                document.getElementById('carCount').textContent = cars.length;
+                document.getElementById('customerCount').textContent = customers.length;
+                document.getElementById('dealerCount').textContent = dealers.length;
+                document.getElementById('saleCount').textContent = salesRes.data?.length || 0;
+                
+                // Recent sales
+                const recentSalesHtml = (salesRes.data || []).slice(0, 5).map(s => `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${s.customer.firstName} ${s.customer.lastName}</strong> bought 
+                            <strong>${s.car.make} ${s.car.model}</strong>
+                        </div>
+                        <span class="badge bg-success">$${s.salePrice.toLocaleString()}</span>
+                    </div>
+                `).join('') || '<p class="text-muted">No sales yet</p>';
+                document.getElementById('recentSales').innerHTML = recentSalesHtml;
+                
+                // Available inventory by dealer
+                const availableCars = cars.filter(c => c.status === 'Available');
+                const byDealer = dealers.map(d => ({
+                    name: d.dealerName,
+                    count: availableCars.filter(c => c.dealerId === d.dealerId).length
+                }));
+                const inventoryHtml = byDealer.map(d => `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>${d.name}</span>
+                        <span class="badge bg-primary">${d.count} cars</span>
+                    </div>
+                `).join('');
+                document.getElementById('availableInventory').innerHTML = inventoryHtml;
+            } catch (err) {
+                showToast('Error loading dashboard', 'danger');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales - BC North Car Dealers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/styles.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="../index.html"><i class="bi bi-car-front-fill"></i> BC North Car Dealers</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="../index.html">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="cars.html">Cars</a></li>
+                    <li class="nav-item"><a class="nav-link" href="customers.html">Customers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="dealers.html">Dealers</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="sales.html">Sales</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <h1 class="mb-4"><i class="bi bi-cash-stack"></i> Sales</h1>
+        
+        <div class="row">
+            <!-- Create Sale Form -->
+            <div class="col-lg-4 mb-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-plus-circle"></i> Create New Sale
+                    </div>
+                    <div class="card-body">
+                        <form id="saleForm">
+                            <div class="mb-3">
+                                <label class="form-label required">Customer</label>
+                                <select class="form-select" id="customerId" required onchange="loadCustomerInfo()">
+                                    <option value="">Select Customer</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label required">Dealer</label>
+                                <select class="form-select" id="dealerId" required onchange="loadAvailableCars()">
+                                    <option value="">Select Dealer</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label required">Available Car</label>
+                                <select class="form-select" id="carId" required onchange="updatePrice()">
+                                    <option value="">Select Dealer First</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label required">Sale Price</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="salePrice" step="0.01" min="0" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Sale Date</label>
+                                <input type="date" class="form-control" id="saleDate">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Payment Method</label>
+                                <select class="form-select" id="paymentMethod">
+                                    <option value="">Select...</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Finance">Finance</option>
+                                    <option value="Lease">Lease</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Notes</label>
+                                <textarea class="form-control" id="notes" rows="2"></textarea>
+                            </div>
+                            <button type="button" class="btn btn-primary w-100" onclick="createSale()">
+                                <i class="bi bi-check-lg"></i> Create Sale
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales History -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="row align-items-center">
+                            <div class="col"><i class="bi bi-clock-history"></i> Sales History</div>
+                            <div class="col-auto">
+                                <div class="row g-2">
+                                    <div class="col-auto">
+                                        <input type="date" class="form-control form-control-sm" id="filterStartDate" onchange="loadSales()">
+                                    </div>
+                                    <div class="col-auto">
+                                        <input type="date" class="form-control form-control-sm" id="filterEndDate" onchange="loadSales()">
+                                    </div>
+                                    <div class="col-auto">
+                                        <select class="form-select form-select-sm" id="filterDealer" onchange="loadSales()">
+                                            <option value="">All Dealers</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Customer</th>
+                                        <th>Car</th>
+                                        <th>Dealer</th>
+                                        <th>Price</th>
+                                        <th>Payment</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Sale Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Sale</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="editSaleId">
+                        <div class="mb-3">
+                            <label class="form-label">Sale Price</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="editSalePrice" step="0.01" min="0" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Sale Date</label>
+                            <input type="date" class="form-control" id="editSaleDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" id="editPaymentMethod">
+                                <option value="">Select...</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Lease">Lease</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" id="editNotes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="updateSale()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastBody"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script>
+        let customers = [], dealers = [], availableCars = [], sales = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('saleDate').valueAsDate = new Date();
+            
+            [customers, dealers] = await Promise.all([
+                api.get('/api/customers'),
+                api.get('/api/dealers')
+            ]);
+            
+            populateDropdown('customerId', customers, 'customerId', 'firstName', 'Select Customer');
+            // Custom text for customers
+            document.getElementById('customerId').innerHTML = '<option value="">Select Customer</option>' +
+                customers.map(c => `<option value="${c.customerId}">${c.firstName} ${c.lastName}</option>`).join('');
+            
+            populateDropdown('dealerId', dealers, 'dealerId', 'dealerName', 'Select Dealer');
+            populateDropdown('filterDealer', dealers, 'dealerId', 'dealerName', 'All Dealers');
+            
+            await loadSales();
+        });
+
+        async function loadAvailableCars() {
+            const dealerId = document.getElementById('dealerId').value;
+            const carSelect = document.getElementById('carId');
+            
+            if (!dealerId) {
+                carSelect.innerHTML = '<option value="">Select Dealer First</option>';
+                return;
+            }
+            
+            availableCars = await api.get(`/api/cars/dealer/${dealerId}?status=Available`);
+            carSelect.innerHTML = '<option value="">Select Car</option>' +
+                availableCars.map(c => `<option value="${c.carId}" data-price="${c.price}">${c.year} ${c.make} ${c.model} - ${formatCurrency(c.price)}</option>`).join('');
+        }
+
+        function updatePrice() {
+            const carSelect = document.getElementById('carId');
+            const selected = carSelect.options[carSelect.selectedIndex];
+            if (selected && selected.dataset.price) {
+                document.getElementById('salePrice').value = selected.dataset.price;
+            }
+        }
+
+        function loadCustomerInfo() {
+            // Could show customer details here if needed
+        }
+
+        async function loadSales() {
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            const dealerId = document.getElementById('filterDealer').value;
+            
+            let url = '/api/sales';
+            const params = new URLSearchParams();
+            if (startDate) params.append('startDate', startDate);
+            if (endDate) params.append('endDate', endDate);
+            if (dealerId) params.append('dealerId', dealerId);
+            if (params.toString()) url = `/api/sales/filter?${params}`;
+            
+            const res = await api.get(url);
+            sales = res.data || [];
+            renderSalesTable();
+        }
+
+        function renderSalesTable() {
+            document.getElementById('salesTableBody').innerHTML = sales.map(s => `
+                <tr>
+                    <td>${formatDate(s.saleDate)}</td>
+                    <td>${s.customer.firstName} ${s.customer.lastName}</td>
+                    <td>${s.car.year} ${s.car.make} ${s.car.model}</td>
+                    <td>${s.dealer.dealerName}</td>
+                    <td>${formatCurrency(s.salePrice)}</td>
+                    <td>${s.paymentMethod || '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary btn-action" onclick="openEditModal(${s.saleId})">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteSale(${s.saleId})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="7" class="text-center">No sales found</td></tr>';
+        }
+
+        async function createSale() {
+            if (!document.getElementById('saleForm').checkValidity()) {
+                document.getElementById('saleForm').reportValidity();
+                return;
+            }
+            
+            const sale = {
+                customerId: parseInt(document.getElementById('customerId').value),
+                dealerId: parseInt(document.getElementById('dealerId').value),
+                carId: parseInt(document.getElementById('carId').value),
+                salePrice: parseFloat(document.getElementById('salePrice').value),
+                saleDate: document.getElementById('saleDate').value || new Date().toISOString(),
+                paymentMethod: document.getElementById('paymentMethod').value || null,
+                notes: document.getElementById('notes').value || null
+            };
+            
+            try {
+                await api.post('/api/sales', sale);
+                showToast('Sale created successfully!');
+                document.getElementById('saleForm').reset();
+                document.getElementById('saleDate').valueAsDate = new Date();
+                document.getElementById('carId').innerHTML = '<option value="">Select Dealer First</option>';
+                await loadSales();
+            } catch (err) {
+                showToast(err.error || 'Error creating sale', 'danger');
+            }
+        }
+
+        function openEditModal(id) {
+            const sale = sales.find(s => s.saleId === id);
+            document.getElementById('editSaleId').value = sale.saleId;
+            document.getElementById('editSalePrice').value = sale.salePrice;
+            document.getElementById('editSaleDate').value = sale.saleDate.split('T')[0];
+            document.getElementById('editPaymentMethod').value = sale.paymentMethod || '';
+            document.getElementById('editNotes').value = sale.notes || '';
+            new bootstrap.Modal(document.getElementById('editModal')).show();
+        }
+
+        async function updateSale() {
+            const id = document.getElementById('editSaleId').value;
+            const sale = {
+                salePrice: parseFloat(document.getElementById('editSalePrice').value),
+                saleDate: document.getElementById('editSaleDate').value,
+                paymentMethod: document.getElementById('editPaymentMethod').value || null,
+                notes: document.getElementById('editNotes').value || null
+            };
+            
+            try {
+                await api.put(`/api/sales/${id}`, sale);
+                showToast('Sale updated successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+                await loadSales();
+            } catch (err) {
+                showToast(err.error || 'Error updating sale', 'danger');
+            }
+        }
+
+        async function deleteSale(id) {
+            if (!confirmAction('Are you sure you want to delete this sale? The car will be marked as available again.')) return;
+            try {
+                await api.delete(`/api/sales/${id}`);
+                showToast('Sale deleted successfully!');
+                await loadSales();
+            } catch (err) {
+                showToast(err.error || 'Error deleting sale', 'danger');
+            }
+        }
+    </script>
+</body>
+</html>
